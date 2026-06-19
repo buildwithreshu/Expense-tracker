@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">💰</div>
+      <span class="logo-text">Spendly</span>
+    </div>
+    <div class="nav-section">
+      <label>Menu</label>
+      <div class="nav-item active" onclick="setView('dashboard')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="setView('transactions')">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Transactions
+      </div>
+      <div class="nav-item" onclick="setView('analytics')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </div>
+    </div>
+    <div class="budget-box">
+      <label>Monthly Budget</label>
+      <div class="bval" id="sb-budget">₹0</div>
+      <div class="budget-bar"><div class="budget-fill" id="sb-fill" style="width:0%"></div></div>
+      <div class="budget-meta" id="sb-meta">Set a budget to track spending</div>
+      <div class="budget-set">
+        <input type="number" id="budget-input" placeholder="e.g. 30000"/>
+        <button onclick="saveBudget()">Set</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- HEADER -->
+    <div class="page-header">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <p id="page-sub">Your financial overview</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="month-nav">
+          <button onclick="changeMonth(-1)">&#8592;</button>
+          <span id="month-label">May 2026</span>
+          <button onclick="changeMonth(1)">&#8594;</button>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card accent-card">
+        <div class="slabel">Net Balance</div>
+        <div class="sval" id="stat-balance">₹0</div>
+        <div class="sdelta" id="stat-balance-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Total Income</div>
+        <div class="sval" id="stat-income">₹0</div>
+        <div class="sdelta up" id="stat-income-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Total Expenses</div>
+        <div class="sval" id="stat-expense">₹0</div>
+        <div class="sdelta down" id="stat-expense-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Transactions</div>
+        <div class="sval" id="stat-count">0</div>
+        <div class="sdelta" id="stat-count-d" style="color:var(--muted)"></div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-row" id="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <h3>Spending over time</h3>
+          <span style="font-size:12px;color:var(--muted)" id="chart-period"></span>
+        </div>
+        <div class="chart-wrap"><canvas id="line-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>By category</h3></div>
+        <div class="donut-wrap"><canvas id="donut-chart"></canvas></div>
+        <div class="legend" id="cat-legend"></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="card">
+      <div class="card-header">
+        <h3 id="txn-title">Recent Transactions</h3>
+        <div class="txn-filters" id="txn-filters">
+          <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-btn" onclick="setFilter('expense',this)">Expenses</button>
+          <button class="filter-btn" onclick="setFilter('income',this)">Income</button>
+        </div>
+      </div>
+      <div class="txn-list" id="txn-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ADD MODAL -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <h2>Add Transaction</h2>
+    <div class="type-toggle">
+      <button class="type-btn active expense" id="type-expense" onclick="setType('expense')">Expense</button>
+      <button class="type-btn income" id="type-income" onclick="setType('income')">Income</button>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="f-desc" placeholder="e.g. Lunch at café" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label>Amount (₹)</label>
+      <input type="number" id="f-amount" placeholder="0.00" min="0" step="0.01"/>
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="f-cat">
+        <option value="food">🍔 Food & Dining</option>
+        <option value="transport">🚌 Transport</option>
+        <option value="shopping">🛍️ Shopping</option>
+        <option value="health">💊 Health</option>
+        <option value="entertainment">🎬 Entertainment</option>
+        <option value="utilities">💡 Utilities</option>
+        <option value="salary">💼 Salary</option>
+        <option value="other">📦 Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="f-date"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addTransaction()">Add Transaction</button>
+    </div>
+  </div>
+</div>
+</body>
+<script src="App.js"></script>
+
+</html>
